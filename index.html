@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>소금 자산 관리 앱 – 기획 & API 설명</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #050814;
+      --card: #0c1020;
+      --accent: #ffd76a;
+      --accent-soft: rgba(255,215,106,0.1);
+      --text: #f5f7ff;
+      --muted: #9ea8c7;
+      --border: #222738;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #182042 0, #050814 55%);
+      color: var(--text);
+    }
+    header {
+      padding: 24px 20px 8px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto 40px;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr);
+      gap: 16px;
+    }
+    .section {
+      background: rgba(6,10,26,0.95);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(255,215,106,0.4);
+    }
+    .section p {
+      margin: 0 0 8px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: 4px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(9,13,32,0.9);
+      color: var(--muted);
+    }
+    ul {
+      padding-left: 18px;
+      margin: 4px 0 8px;
+    }
+    ul li {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #050812;
+      border: 1px solid #22283a;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    code { font-family: "JetBrains Mono", "Fira Code", Menlo, monospace; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    th, td {
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      padding: 6px 4px;
+      text-align: left;
+    }
+    th {
+      color: #c3cae6;
+      font-weight: 500;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .step {
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255,215,106,0.05), rgba(10,15,36,0.9));
+      border: 1px solid rgba(255,215,106,0.18);
+      padding: 10px 10px 8px;
+    }
+    .step-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .step p {
+      font-size: 12px;
+      margin: 0;
+    }
+    footer {
+      max-width: 960px;
+      margin: 0 auto 28px;
+      padding: 0 20px;
+      font-size: 11px;
+      color: #606887;
+      text-align: right;
+    }
+    @media (min-width: 900px) {
+      main {
+        grid-template-columns: minmax(0,1.4fr) minmax(0,1.2fr);
+      }
+      .span-2 {
+        grid-column: 1 / 3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>소금 자산 관리 앱 – 기획 요약</h1>
+    <p>
+      목적: 사용자가 구매한 <strong>소금 톤 수</strong>와 <strong>일별 수익</strong>, 
+      <strong>판매/거래 게시판</strong> 기능을 한 곳에서 관리하는 서비스.<br/>
+      이 페이지는 <strong>백엔드 개발자를 위한 설명용 정적 문서</strong>입니다.
+    </p>
+  </header>
+
+  <main>
+    <section class="section">
+      <h2>1. 핵심 개념 <span class="badge">비즈니스 요약</span></h2>
+      <p>앱에서 관리해야 하는 핵심 데이터/개념은 다음과 같습니다.</p>
+      <div class="pill-row">
+        <span class="pill">사용자(User)</span>
+        <span class="pill">보유 소금(SaltHolding)</span>
+        <span class="pill">일별 수익(DailyYield)</span>
+        <span class="pill">판매 주문(SellOrder)</span>
+        <span class="pill">거래 체결(Trade)</span>
+        <span class="pill">정산/입금(Payout)</span>
+      </div>
+      <ul>
+        <li><strong>소금 구매</strong>: “몇 톤 구매” 수량만 입력 → 보유량 증가</li>
+        <li><strong>일별 수익</strong>: 별도 로직으로 계산, 매일 누적 (예: +x% or +금액)</li>
+        <li><strong>판매 요청</strong>: 사용자가 보유 소금 중 일부를 판매로 올림</li>
+        <li><strong>거래 게시판</strong>: 판매 주문 리스트 → 다른 사용자가 해당 물량을 구매</li>
+        <li><strong>대금 입금</strong>: 판매가 완료되면 정산 후 사용자에게 출금/입금 처리</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>2. 주요 화면 흐름 <span class="badge">UI Flow</span></h2>
+      <div class="flow-steps">
+        <div class="step">
+          <div class="step-title">① 대시보드</div>
+          <p>총 보유 톤 수, 누적 수익, 예상 일수익 등을 카드 형태로 표시.</p>
+        </div>
+        <div class="step">
+          <div class="step-title">② 소금 구매 입력</div>
+          <p>“구매 톤 수”를 숫자로 입력 → 서버로 전송 → 보유량 + 거래내역 업데이트.</p>
+        </div>
+        <div class="step">
+          <div class="step-title">③ 일별 수익 조회</div>
+          <p>일자별 수익 그래프 / 표. 수익 로직은 서버에서 별도 계산 후 저장.</p>
+        </div>
+        <div class="step">
+          <div class="step-title">④ 판매 요청</div>
+          <p>판매할 톤 수, 희망 단가 입력 → 거래 게시판에 SellOrder 생성.</p>
+        </div>
+        <div class="step">
+          <div class="step-title">⑤ 거래 게시판</div>
+          <p>다른 사용자가 판매 주문을 보고 구매 버튼을 눌러 체결.</p>
+        </div>
+        <div class="step">
+          <div class="step-title">⑥ 정산 & 출금</div>
+          <p>체결된 거래 기준으로 정산 금액 계산 → 출금 신청 / 입금 처리.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section span-2">
+      <h2>3. 데이터 구조 초안 <span class="badge">DB Model Draft</span></h2>
+      <p>아래 테이블 구조는 실제 구현 시 변경 가능하며, 개념 설명용입니다.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>테이블</th><th>필드</th><th>타입 예시</th><th>설명</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td rowspan="3">users</td>
+            <td>id</td><td>uuid / bigint</td><td>사용자 식별자</td>
+          </tr>
+          <tr>
+            <td>email</td><td>string</td><td>로그인용 ID (또는 전화번호)</td>
+          </tr>
+          <tr>
+            <td>created_at</td><td>timestamp</td><td>가입 시각</td>
+          </tr>
+
+          <tr>
+            <td rowspan="4">salt_holdings</td>
+            <td>id</td><td>uuid</td><td>보유 기록 ID</td>
+          </tr>
+          <tr>
+            <td>user_id</td><td>uuid</td><td>users.id FK</td>
+          </tr>
+          <tr>
+            <td>total_tons</td><td>decimal(18,3)</td><td>현재 보유 톤 수</td>
+          </tr>
+          <tr>
+            <td>updated_at</td><td>timestamp</td><td>마지막 변경 시각</td>
+          </tr>
+
+          <tr>
+            <td rowspan="4">daily_yields</td>
+            <td>id</td><td>uuid</td><td>수익 레코드 ID</td>
+          </tr>
+          <tr>
+            <td>user_id</td><td>uuid</td><td>users.id FK</td>
+          </tr>
+          <tr>
+            <td>date</td><td>date</td><td>수익 날짜</td>
+          </tr>
+          <tr>
+            <td>profit_amount</td><td>decimal(18,2)</td><td>그날 발생한 수익(원/달러)</td>
+          </tr>
+
+          <tr>
+            <td rowspan="5">sell_orders</td>
+            <td>id</td><td>uuid</td><td>판매 주문 ID</td>
+          </tr>
+          <tr>
+            <td>user_id</td><td>uuid</td><td>판매자 ID</td>
+          </tr>
+          <tr>
+            <td>tons</td><td>decimal(18,3)</td><td>판매 수량(톤)</td>
+          </tr>
+          <tr>
+            <td>price_per_ton</td><td>decimal(18,2)</td><td>1톤당 판매 단가</td>
+          </tr>
+          <tr>
+            <td>status</td><td>enum</td><td>OPEN / PARTIAL / DONE / CANCELLED</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section span-2">
+      <h2>4. API 설계 초안 <span class="badge">Backend Spec</span></h2>
+      <p>실제 구현 언어/프레임워크는 백엔드 개발자가 결정. 여기서는 엔드포인트와 Request/Response 예시만 정의합니다.</p>
+
+      <p><strong>1) 소금 구매 입력</strong></p>
+      <pre><code>POST /api/buy-salt
+Authorization: Bearer &lt;token&gt;
+
+{
+  "tons": 3.5,
+  "memo": "2025-11-10 대량 구매"
+}</code></pre>
+      <pre><code>응답 예시:
+201 Created
+{
+  "holding_after": 10.2,       // 구매 후 총 보유 톤 수
+  "created_trade_id": "UUID",
+  "message": "구매 수량이 반영되었습니다."
+}</code></pre>
+
+      <p><strong>2) 현재 보유량 & 누적 수익 조회</strong></p>
+      <pre><code>GET /api/dashboard
+
+응답 예시:
+{
+  "total_tons": 10.2,
+  "total_profit": 123400,
+  "today_profit": 5500,
+  "yield_rate_annual": 0.12
+}</code></pre>
+
+      <p><strong>3) 판매 주문 생성</strong></p>
+      <pre><code>POST /api/sell-orders
+
+{
+  "tons": 1.0,
+  "price_per_ton": 800000
+}</code></pre>
+
+      <p><strong>4) 거래 게시판 조회</strong></p>
+      <pre><code>GET /api/market?status=OPEN
+
+응답 예시:
+[
+  {
+    "order_id": "UUID",
+    "seller_nickname": "user01",
+    "tons": 1.0,
+    "price_per_ton": 800000,
+    "created_at": "2025-11-10T09:33:00Z"
+  }
+]</code></pre>
+    </section>
+  </main>
+
+  <footer>
+    기획 버전 0.1 · 실제 구현 시 세부 로직/필드는 개발자와 협의 후 조정
+  </footer>
+</body>
+</html>
