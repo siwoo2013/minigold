@@ -134,21 +134,33 @@ def home():
         }
     return render_template('home.html', products=products, notices=notices, stats=stats)
 
+@app.route('/r/<code>')
+def referral_register(code):
+    code = code.strip().upper()
+    referrer = User.query.filter_by(referral_code=code).first()
+    if not referrer:
+        flash('유효하지 않은 추천링크입니다.')
+        return redirect(url_for('register'))
+    session['pending_referral_code'] = code
+    return redirect(url_for('register'))
+
 @app.route('/register', methods=['GET','POST'])
 def register():
     if request.method == 'POST':
         username = request.form['username'].strip()
         name = request.form['name'].strip()
         password = request.form['password']
-        ref_code = request.form.get('referral_code','').strip()
+        ref_code = request.form.get('referral_code','').strip().upper() or session.get('pending_referral_code','')
         if User.query.filter_by(username=username).first():
             flash('이미 사용 중인 아이디입니다.'); return redirect(url_for('register'))
         referrer = User.query.filter_by(referral_code=ref_code).first() if ref_code else None
         next_no = (db.session.query(db.func.max(User.id)).scalar() or 0) + 1
         user = User(username=username, name=name, password_hash=generate_password_hash(password), referral_code=f'MG{next_no:06d}', referrer_id=referrer.id if referrer else None)
         db.session.add(user); db.session.commit(); login_user(user)
+        session.pop('pending_referral_code', None)
         flash('회원가입이 완료되었습니다.'); return redirect(url_for('home'))
-    return render_template('register.html')
+    pending_referral_code = session.get('pending_referral_code','')
+    return render_template('register.html', pending_referral_code=pending_referral_code)
 
 @app.route('/login', methods=['GET','POST'])
 def login():
@@ -191,6 +203,37 @@ def buy(product_id):
 def my_orders():
     orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.id.desc()).all()
     return render_template('orders.html', orders=orders)
+
+
+@app.route('/mypage')
+@login_required
+def mypage():
+    today = date.today()
+    orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.id.desc()).all()
+    purchases = [o for o in orders if o.reward_done or o.status in ('배송중','배송완료')]
+    referred_users = User.query.filter_by(referrer_id=current_user.id).order_by(User.id.desc()).all()
+    referred_ids = [u.id for u in referred_users]
+    referral_orders = (Order.query.filter(Order.user_id.in_(referred_ids)).order_by(Order.id.desc()).all()
+                       if referred_ids else [])
+    referral_ledgers = (CashLedger.query.filter_by(user_id=current_user.id, kind='추천적립')
+                        .order_by(CashLedger.id.desc()).all())
+    cash_ledgers = (CashLedger.query.filter_by(user_id=current_user.id)
+                    .order_by(CashLedger.id.desc()).limit(100).all())
+    investments = (Investment.query.filter_by(user_id=current_user.id)
+                   .order_by(Investment.id.desc()).all())
+    stats = {
+        'my_total': sum(o.total for o in orders),
+        'my_today': sum(o.total for o in orders if o.created_at.date() == today),
+        'purchase_total': sum(o.total for o in purchases),
+        'ref_total': sum(o.total for o in referral_orders),
+        'ref_today': sum(o.total for o in referral_orders if o.created_at.date() == today),
+        'ref_cash_total': sum(l.amount for l in referral_ledgers),
+    }
+    referral_url = url_for('referral_register', code=current_user.referral_code, _external=True)
+    return render_template('mypage.html', orders=orders, purchases=purchases,
+                           referred_users=referred_users, referral_orders=referral_orders,
+                           referral_ledgers=referral_ledgers, cash_ledgers=cash_ledgers,
+                           investments=investments, stats=stats, referral_url=referral_url)
 
 @app.route('/minigold', methods=['GET','POST'])
 @login_required

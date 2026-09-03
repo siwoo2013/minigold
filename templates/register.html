@@ -1,1 +1,16 @@
-{% extends 'base.html' %}{% block content %}<div class="formbox"><h1>회원가입</h1><form method="post"><label>이름<input name="name" required></label><label>아이디<input name="username" required></label><label>비밀번호<input type="password" name="password" required></label><label>추천코드 <small>(선택)</small><input name="referral_code" placeholder="예: MG000001"></label><button class="btn gold">가입하기</button></form></div>{% endblock %}
+{% extends 'base.html' %}{% block title %}회원가입 | MINI GOLD{% endblock %}{% block content %}
+<div class="formbox"><h1>회원가입</h1>
+{% if pending_referral_code %}<div class="referral-auto"><b>추천인 자동등록</b><span>{{ pending_referral_code }}</span><small>추천링크를 통해 접속하여 추천코드가 자동 적용되었습니다.</small></div>{% endif %}
+<form method="post">
+<label>이름<input name="name" required></label>
+<label>아이디<input name="username" required></label>
+<label>비밀번호<input type="password" name="password" required></label>
+<label>추천코드 <small>(선택)</small>
+{% if pending_referral_code %}
+<input value="{{ pending_referral_code }}" readonly class="readonly-input"><input type="hidden" name="referral_code" value="{{ pending_referral_code }}">
+{% else %}
+<input name="referral_code" placeholder="예: MG000001">
+{% endif %}
+</label>
+<button class="btn gold">가입하기</button></form></div>
+{% endblock %}
