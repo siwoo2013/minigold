@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}MINI GOLD ADMIN{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"></head><body class="admin-body">
+<div class="admin-shell">
+<aside class="admin-sidebar">
+  <a class="admin-logo" href="{{url_for('admin')}}">MINI <b>GOLD</b><span>ADMIN</span></a>
+  <nav class="admin-menu">
+    <a href="#dashboard">대시보드</a>
+    <a href="#orders">주문/배송관리</a>
+    <a href="#products">상품관리</a>
+    <a href="#users">회원관리</a>
+    <a href="#cash">추천/캐쉬관리</a>
+    <a href="#investments">투자관리</a>
+    <a href="#notices">공지관리</a>
+    <a href="#media">페이지 이미지관리</a>
+  </nav>
+  <div class="admin-side-bottom"><a href="{{url_for('home')}}" target="_blank">사이트 보기 ↗</a><a href="{{url_for('admin_logout')}}">관리자 로그아웃</a></div>
+</aside>
+<div class="admin-main">
+<header class="admin-topbar"><button class="admin-menu-btn" type="button" onclick="document.body.classList.toggle('admin-menu-open')">☰</button><div><b>MINI GOLD 관리자</b><small>관리 기능 전용 화면</small></div></header>
+<main class="admin-content">{% with messages=get_flashed_messages() %}{% if messages %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endif %}{% endwith %}{% block content %}{% endblock %}</main>
+</div></div>
+<script>document.querySelectorAll('.admin-menu a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('admin-menu-open')));</script>
+{% block script %}{% endblock %}</body></html>

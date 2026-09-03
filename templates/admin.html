@@ -1,24 +1,37 @@
-{% extends 'base.html' %}{% block content %}
-<div class="page-title"><small>ADMIN</small><h1>관리자 콘솔</h1><p><a href="{{url_for('admin_logout')}}">관리자 로그아웃</a></p></div>
-<div class="two"><section class="card"><h2>상품 등록</h2><form method="post"><input type="hidden" name="action" value="add_product"><label>상품명<input name="name" required></label><label>가격<input type="number" name="price" required></label><label>설명<input name="description"></label><button class="btn gold">상품 등록</button></form></section><section class="card"><h2>공지 등록</h2><form action="{{url_for('admin_notice')}}" method="post"><label>제목<input name="title" required></label><label>내용<textarea name="body"></textarea></label><button class="btn">공지 등록</button></form></section></div>
-<section class="card"><h2>주문/배송 관리</h2><div class="table-wrap"><table><tr><th>주문</th><th>회원</th><th>상품/금액</th><th>배송지</th><th>상태/송장</th></tr>{% for o in orders %}<tr><td>#{{o.id}}</td><td>{{o.user.name}}</td><td>{{o.product.name}}<br>{{'{:,}'.format(o.total)}}원</td><td>{{o.recipient}} / {{o.phone}}<br>{{o.address}}</td><td>
+{% extends 'admin_base.html' %}{% block content %}
+<section id="dashboard" class="admin-section"><div class="admin-heading"><div><small>DASHBOARD</small><h1>관리자 대시보드</h1></div><span>{{ moment if moment else '' }}</span></div>
+<div class="admin-kpis">
+<div class="admin-kpi"><small>오늘 주문</small><strong>{{stats.today_orders}}건</strong><span>배송대기 {{stats.shipping_wait}}건</span></div>
+<div class="admin-kpi"><small>오늘 매출</small><strong>{{'{:,}'.format(stats.today_sales)}}원</strong><span>주문 생성 기준</span></div>
+<div class="admin-kpi"><small>전체 회원</small><strong>{{stats.members}}명</strong><span>오늘 +{{stats.today_members}}명</span></div>
+<div class="admin-kpi"><small>추천캐쉬 누적</small><strong>{{'{:,}'.format(stats.referral_cash)}} C</strong><span>1대 추천 지급액</span></div>
+<div class="admin-kpi"><small>활성 투자금</small><strong>{{'{:,}'.format(stats.investment_principal)}} C</strong><span>활성 투자 원금</span></div>
+</div></section>
+
+<section id="orders" class="admin-section admin-panel"><div class="admin-section-head"><div><small>ORDER</small><h2>주문/배송 관리</h2></div><span>{{orders|length}}건</span></div>
+<div class="table-wrap"><table><tr><th>주문</th><th>회원</th><th>상품/금액</th><th>배송지</th><th>상태/송장</th></tr>{% for o in orders %}<tr><td>#{{o.id}}<br><small>{{o.created_at.strftime('%Y.%m.%d')}}</small></td><td>{{o.user.name}}<br><small>{{o.user.username}}</small></td><td>{{o.product.name}}<br>{{'{:,}'.format(o.total)}}원</td><td>{{o.recipient}} / {{o.phone}}<br>{{o.address}}</td><td>
 <form id="order-form-{{o.id}}" action="{{url_for('admin_order',order_id=o.id)}}" method="post" class="ship-form">
 <select id="status-{{o.id}}" name="status" {% if o.tracking %}disabled{% endif %}>{% for s in ['결제완료','배송준비','배송중','배송완료','취소/환불'] %}<option {% if s==o.status %}selected{% endif %}>{{s}}</option>{% endfor %}</select>
 <input id="tracking-{{o.id}}" name="tracking" value="{{o.tracking}}" placeholder="택배사 / 송장번호" {% if o.tracking %}disabled{% endif %}>
-<div class="ship-actions">
-<button id="save-{{o.id}}" class="btn small" {% if o.tracking %}disabled{% endif %}>저장</button>
-<button id="edit-{{o.id}}" class="btn small outline" type="button" onclick="enableOrderEdit({{o.id}})" {% if not o.tracking %}disabled{% endif %}>수정</button>
-</div>
-{% if o.tracking %}<small class="saved-note">송장 저장 완료 · 수정 시 수정 버튼을 누르세요.</small>{% endif %}
-</form></td></tr>{% endfor %}</table></div></section>
-<section class="card"><h2>회원 현황</h2><div class="table-wrap"><table><tr><th>ID</th><th>이름</th><th>추천코드</th><th>추천인</th><th>캐쉬</th></tr>{% for u in users %}<tr><td>{{u.username}}</td><td>{{u.name}}</td><td>{{u.referral_code}}</td><td>{{u.referrer_id or '-'}}</td><td>{{'{:,}'.format(u.cash)}}</td></tr>{% endfor %}</table></div></section>
-<script>
-function enableOrderEdit(id){
-  const status=document.getElementById('status-'+id);
-  const tracking=document.getElementById('tracking-'+id);
-  const save=document.getElementById('save-'+id);
-  const edit=document.getElementById('edit-'+id);
-  status.disabled=false; tracking.disabled=false; save.disabled=false; edit.disabled=true; tracking.focus();
-}
-</script>
+<div class="ship-actions"><button id="save-{{o.id}}" class="btn small" {% if o.tracking %}disabled{% endif %}>저장</button><button id="edit-{{o.id}}" class="btn small outline" type="button" onclick="enableOrderEdit({{o.id}})" {% if not o.tracking %}disabled{% endif %}>수정</button></div>
+{% if o.tracking %}<small class="saved-note">저장 완료 · 수정하려면 수정 버튼</small>{% endif %}</form></td></tr>{% endfor %}</table></div></section>
+
+<section id="products" class="admin-section admin-panel"><div class="admin-section-head"><div><small>PRODUCT</small><h2>상품관리</h2></div></div><div class="admin-grid-2"><div><h3>새 상품 등록</h3><form method="post"><input type="hidden" name="action" value="add_product"><label>상품명<input name="name" required></label><label>가격<input type="number" name="price" min="0" required></label><label>설명<input name="description"></label><button class="btn gold">상품 등록</button></form></div><div><h3>등록 상품</h3><div class="admin-list">{% for p in products %}<div><b>{{p.name}}</b><span>{{'{:,}'.format(p.price)}}원 · {% if p.active %}판매중{% else %}중지{% endif %}</span></div>{% endfor %}</div></div></div></section>
+
+<section id="users" class="admin-section admin-panel"><div class="admin-section-head"><div><small>MEMBER</small><h2>회원관리</h2></div><span>{{users|length}}명</span></div><div class="table-wrap"><table><tr><th>ID</th><th>이름</th><th>추천코드</th><th>추천인</th><th>캐쉬</th><th>가입일</th></tr>{% for u in users %}<tr><td>{{u.username}}</td><td>{{u.name}}</td><td>{{u.referral_code}}</td><td>{% if u.referrer_id %}#{{u.referrer_id}}{% else %}-{% endif %}</td><td>{{'{:,}'.format(u.cash)}} C</td><td>{{u.created_at.strftime('%Y.%m.%d')}}</td></tr>{% endfor %}</table></div></section>
+
+<section id="cash" class="admin-section admin-panel"><div class="admin-section-head"><div><small>CASH</small><h2>추천/캐쉬 관리</h2></div></div><div class="table-wrap"><table><tr><th>일시</th><th>회원</th><th>구분</th><th>금액</th><th>내용</th></tr>{% for l in referral_ledgers %}<tr><td>{{l.created_at.strftime('%Y.%m.%d %H:%M')}}</td><td>{{l.user.name if l.user else l.user_id}}</td><td>{{l.kind}}</td><td class="plus">+{{'{:,}'.format(l.amount)}} C</td><td>{{l.memo}}</td></tr>{% else %}<tr><td colspan="5">추천 적립 내역이 없습니다.</td></tr>{% endfor %}</table></div></section>
+
+<section id="investments" class="admin-section admin-panel"><div class="admin-section-head"><div><small>INVESTMENT</small><h2>투자관리</h2></div></div><div class="table-wrap"><table><tr><th>회원</th><th>원금</th><th>누적수익</th><th>상태</th><th>시작일</th></tr>{% for i in investments %}<tr><td>{{i.user.name if i.user else i.user_id}}</td><td>{{'{:,}'.format(i.principal)}} C</td><td>{{'{:,.0f}'.format(i.accrued)}} C</td><td>{% if i.active %}활성{% else %}종료{% endif %}</td><td>{{i.created_at.strftime('%Y.%m.%d')}}</td></tr>{% else %}<tr><td colspan="5">투자 내역이 없습니다.</td></tr>{% endfor %}</table></div></section>
+
+<section id="notices" class="admin-section admin-panel"><div class="admin-section-head"><div><small>NOTICE</small><h2>공지관리</h2></div></div><div class="admin-grid-2"><form action="{{url_for('admin_notice')}}" method="post"><label>제목<input name="title" required></label><label>내용<textarea name="body"></textarea></label><button class="btn">공지 등록</button></form><div class="admin-list">{% for n in notices %}<div><b>{{n.title}}</b><span>{{n.created_at.strftime('%Y.%m.%d')}}</span></div>{% endfor %}</div></div></section>
+
+<section id="media" class="admin-section admin-panel"><div class="admin-section-head"><div><small>CONTENT IMAGE</small><h2>페이지 이미지관리</h2></div><span>PNG/JPG/WEBP · 5MB 이하</span></div><p class="admin-help">관리자가 이미지를 직접 교체할 수 있습니다. Render 재배포 후에도 유지하려면 Persistent Disk를 연결하고 <code>UPLOAD_DIR</code> 환경변수를 설정하세요.</p>
+<div class="media-admin-grid">
+{% set slots=[('home_banner','메인 배너','img/banner.svg'),('company','기업소개','img/company.svg'),('promo1','홍보자료실 1','img/promo1.svg'),('promo2','홍보자료실 2','img/promo2.svg'),('support','고객센터','img/company.svg')] %}
+{% for slot,label,fallback in slots %}<article class="media-admin-card"><h3>{{label}}</h3><img src="{{ page_media_url(slot,fallback) }}" alt="{{label}}"><form action="{{url_for('admin_media_upload',slot=slot)}}" method="post" enctype="multipart/form-data"><input type="file" name="image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required><button class="btn small gold">이미지 변경</button></form>{% if media.get(slot) %}<small>현재: {{media[slot].original_name}} · {{media[slot].updated_at.strftime('%Y.%m.%d %H:%M')}}</small>{% else %}<small>현재 샘플 이미지 사용 중</small>{% endif %}</article>{% endfor %}
+</div></section>
 {% endblock %}
+{% block script %}<script>
+function enableOrderEdit(id){const status=document.getElementById('status-'+id),tracking=document.getElementById('tracking-'+id),save=document.getElementById('save-'+id),edit=document.getElementById('edit-'+id);status.disabled=false;tracking.disabled=false;save.disabled=false;edit.disabled=true;tracking.focus();}
+</script>{% endblock %}
